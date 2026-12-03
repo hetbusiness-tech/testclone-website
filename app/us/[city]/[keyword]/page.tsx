@@ -10,8 +10,8 @@ import { getUsContent, getUsFaqs } from "../../../../lib/us-content";
 const SITE_URL = "https://technostripe.com";
 export const dynamicParams = false;
 export const dynamic = "force-static";
-type Props = { params: { city: string; keyword: string } };
-function resolve(params: Props["params"]) {
+type Props = { params: Promise<{ city: string; keyword: string }> };
+function resolve(params: Awaited<Props["params"]>) {
  const city = US_CITIES.find(c => c.slug === params.city);
  const keyword = US_KEYWORDS.find(k => k.slug === params.keyword);
  if (!city || !keyword) notFound();
@@ -20,15 +20,15 @@ function resolve(params: Props["params"]) {
 export function generateStaticParams() {
  return getAllUsPages().map(({city, keyword}) => ({city: city.slug, keyword: keyword.slug}));
 }
-export function generateMetadata({params}: Props): Metadata {
- const {city, keyword} = resolve(params);
+export async function generateMetadata({params}: Props): Promise<Metadata> {
+ const {city, keyword} = resolve(await params);
  const title = `${keyword.title} in ${city.name}, ${city.state}`;
  const description = `${keyword.title} for ${city.name} businesses. Explore ${keyword.deliverables.slice(0,2).join(" and ").toLowerCase()}, project planning, and remote delivery. Discuss your brief with Technostripe.`;
  const url = `${SITE_URL}${getUsPath(city, keyword)}`;
  return {title, description, keywords: [keyword.keyword], alternates: {canonical: url}, robots: {index:true, follow:true}, openGraph: {title, description, url, type:"website", images:[{url:`${SITE_URL}/services/${keyword.service === "shopify" ? "e-commerce" : "paid-ads"}.png`}]}, twitter: {card:"summary_large_image", title, description, images:[`${SITE_URL}/services/${keyword.service === "shopify" ? "e-commerce" : "paid-ads"}.png`]} };
 }
-export default function UsServicePage({params}: Props) {
- const {city, keyword} = resolve(params);
+export default async function UsServicePage({params}: Props) {
+ const {city, keyword} = resolve(await params);
  const sections = getUsContent(city, keyword);
  const faqs = getUsFaqs(city, keyword);
  const development = keyword.service === "shopify";

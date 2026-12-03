@@ -10,7 +10,7 @@ import { caseStudies } from "../../case-studies/constants";
 import { getCaseStudyMarkdownContent } from "../../case-studies/content";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export function generateStaticParams() {
@@ -19,8 +19,9 @@ export function generateStaticParams() {
 
 const SITE_URL = "https://technostripe.com";
 
-export function generateMetadata({ params }: Props): Metadata {
-  const caseStudy = caseStudies.find((item) => item.slug === params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const caseStudy = caseStudies.find((item) => item.slug === slug);
   if (!caseStudy) return {};
 
   const url = `${SITE_URL}/portfolio/${caseStudy.slug}`;
@@ -57,8 +58,9 @@ export function generateMetadata({ params }: Props): Metadata {
   };
 }
 
-export default function PortfolioDetailPage({ params }: Props) {
-  const caseStudy = caseStudies.find((item) => item.slug === params.slug);
+export default async function PortfolioDetailPage({ params }: Props) {
+  const { slug } = await params;
+  const caseStudy = caseStudies.find((item) => item.slug === slug);
   if (!caseStudy) notFound();
   const markdownContent = getCaseStudyMarkdownContent(caseStudy);
 

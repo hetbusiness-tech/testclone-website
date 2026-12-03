@@ -42,3 +42,5 @@ yarn-error.log*
 service-account.json
 tools/indexing-state.json
 tools/daily-indexing.log
+
+/.open-next/

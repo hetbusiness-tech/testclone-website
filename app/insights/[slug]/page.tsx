@@ -16,15 +16,16 @@ import { getBlogMarkdownContent } from "../content";
 const SITE_URL = "https://technostripe.com";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export function generateStaticParams() {
   return getAllBlogSlugs().map((slug) => ({ slug }));
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const blog = getBlogBySlug(params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const blog = getBlogBySlug(slug);
   if (!blog) return {};
 
   const ogImg = blog.seo?.ogImage || blog.coverImage || "/og-image.png";
@@ -106,8 +107,9 @@ function RelatedCard({ blog }: { blog: BlogPost }) {
 }
 
 /* ─── Page ─────────────────────────────────────────────── */
-export default function BlogPostPage({ params }: Props) {
-  const blog = getBlogBySlug(params.slug);
+export default async function BlogPostPage({ params }: Props) {
+  const { slug } = await params;
+  const blog = getBlogBySlug(slug);
   if (!blog) notFound();
 
   const markdownContent = getBlogMarkdownContent(blog);

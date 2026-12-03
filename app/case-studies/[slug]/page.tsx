@@ -9,15 +9,16 @@ import { caseStudies } from "../constants";
 import { getCaseStudyMarkdownContent } from "../content";
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export function generateStaticParams() {
   return caseStudies.map((caseStudy) => ({ slug: caseStudy.slug }));
 }
 
-export function generateMetadata({ params }: Props): Metadata {
-  const caseStudy = caseStudies.find((item) => item.slug === params.slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const caseStudy = caseStudies.find((item) => item.slug === slug);
   if (!caseStudy) return {};
 
   return {
@@ -31,8 +32,9 @@ export function generateMetadata({ params }: Props): Metadata {
   };
 }
 
-export default function CaseStudyDetailPage({ params }: Props) {
-  const caseStudy = caseStudies.find((item) => item.slug === params.slug);
+export default async function CaseStudyDetailPage({ params }: Props) {
+  const { slug } = await params;
+  const caseStudy = caseStudies.find((item) => item.slug === slug);
   if (!caseStudy) notFound();
   const markdownContent = getCaseStudyMarkdownContent(caseStudy);
 
