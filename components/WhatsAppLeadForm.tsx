@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-const WHATSAPP_NUMBER = "919714734563";
+import { WHATSAPP_URL } from "../lib/whatsapp";
 
 const services = [
   "Shopify Development & Redesign",
@@ -69,7 +68,7 @@ export default function WhatsAppLeadForm({
       formData.challenges.trim() && `Goals: ${formData.challenges.trim()}`,
     ].filter(Boolean);
 
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+    const url = `${WHATSAPP_URL}?text=${encodeURIComponent(lines.join("\n"))}`;
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
