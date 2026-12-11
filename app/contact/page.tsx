@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
+import { WHATSAPP_URL } from "../../lib/whatsapp";
 
 const services = [
   "Shopify Development & Redesign",
@@ -23,7 +23,6 @@ const revenueRanges = [
 ];
 
 export default function ContactPage() {
-  const router = useRouter();
   const [selectedServices, setSelectedServices] = useState<string[]>([
     "Shopify Development & Redesign",
   ]);
@@ -31,14 +30,13 @@ export default function ContactPage() {
   const [formData, setFormData] = useState({
     name: "",
     brandName: "",
-    email: "",
     phone: "",
     websiteUrl: "",
     challenges: "",
-    company: "", // honeypot — must stay empty
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const onlyShopify = selectedServices.length === 1 && selectedServices[0] === "Shopify Development & Redesign";
+  const needsUrl = selectedServices.length > 0 && !onlyShopify;
 
   const toggleService = (service: string) => {
     if (selectedServices.includes(service)) {
@@ -48,43 +46,32 @@ export default function ContactPage() {
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setError(null);
+    const name = formData.name.trim();
+    const brandName = formData.brandName.trim();
+    const phone = formData.phone.trim();
+    const websiteUrl = formData.websiteUrl.trim();
+    const challenges = formData.challenges.trim();
 
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: formData.name,
-          brandName: formData.brandName,
-          email: formData.email,
-          phone: formData.phone,
-          websiteUrl: formData.websiteUrl,
-          challenges: formData.challenges,
-          services: selectedServices,
-          revenueRange: selectedRevenue,
-          company: formData.company,
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.error || "Something went wrong. Please try again.");
-      }
-
-      router.push("/thank-you");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again or email us directly at technostripesolution@gmail.com."
-      );
-    } finally {
-      setIsSubmitting(false);
+    if (!name || !brandName || (needsUrl && !websiteUrl)) {
+      setError("Please fill in all required fields.");
+      return;
     }
+
+    setError(null);
+    const message = [
+      "Hi, I'd like to book a free strategy call.",
+      `Name: ${name}`,
+      `Brand / Company: ${brandName}`,
+      selectedServices.length > 0 && `Services: ${selectedServices.join(", ")}`,
+      `Monthly store revenue: ${selectedRevenue}`,
+      phone && `WhatsApp number: ${phone}`,
+      websiteUrl && `Store / Website: ${websiteUrl}`,
+      challenges && `Challenges & growth goals: ${challenges}`,
+    ].filter(Boolean).join("\n");
+
+    window.open(`${WHATSAPP_URL}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -153,8 +140,8 @@ export default function ContactPage() {
                     </svg>
                   </div>
                   <div>
-                    <p className="font-mono text-xs font-semibold uppercase tracking-wider text-paper/50">Direct Phone / WhatsApp</p>
-                    <a href="tel:+919714734563" className="mt-0.5 text-sm sm:text-base font-semibold text-black hover:text-[#ed1238] transition-colors">
+                    <p className="font-mono text-xs font-semibold uppercase tracking-wider text-paper/50">WhatsApp</p>
+                    <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="mt-0.5 text-sm sm:text-base font-semibold text-black hover:text-[#ed1238] transition-colors">
                       +91 9714734563
                     </a>
                   </div>
@@ -182,18 +169,6 @@ export default function ContactPage() {
           {/* Right Column: Interactive Growth Inquiry Form */}
           <div className="rounded-2xl sm:rounded-3xl border border-black/15 bg-black/[0.03] p-5 sm:p-10 lg:p-12 shadow-2xl backdrop-blur-xl">
             <form onSubmit={handleSubmit} className="space-y-7">
-                {/* Honeypot field — hidden from real visitors, bots fill it in */}
-                <input
-                  type="text"
-                  name="company"
-                  value={formData.company}
-                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                  tabIndex={-1}
-                  autoComplete="off"
-                  aria-hidden="true"
-                  className="absolute left-[-9999px] size-px opacity-0"
-                />
-
                 {/* 1. Services selection */}
                 <div role="group" aria-labelledby="services-label">
                   <p id="services-label" className="font-mono text-xs font-bold uppercase tracking-wider text-paper/70 mb-3">
@@ -283,77 +258,49 @@ export default function ContactPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label htmlFor="contact-email" className="block font-mono text-xs font-semibold uppercase tracking-wider text-paper/70 mb-2">
-                      Work Email *
-                    </label>
-                    <input
-                      id="contact-email"
-                      name="email"
-                      required
-                      type="email"
-                      autoComplete="email"
-                      placeholder="john@gmail.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full rounded-xl border border-black/15 bg-black/5 px-4 py-3 text-sm text-black placeholder-paper/30 outline-none transition-colors focus:border-[#ed1238]"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="contact-phone" className="block font-mono text-xs font-semibold uppercase tracking-wider text-paper/70 mb-2">
-                      Phone Number (WhatsApp)
-                    </label>
-                    <input
-                      id="contact-phone"
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      pattern="^[0-9+\s()-]{7,}$"
-                      placeholder="+1 (555) 019-2834"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      className="w-full rounded-xl border border-black/15 bg-black/5 px-4 py-3 text-sm text-black placeholder-paper/30 outline-none transition-colors focus:border-[#ed1238]"
-                    />
-                  </div>
+                <div>
+                  <label htmlFor="contact-phone" className="block font-mono text-xs font-semibold uppercase tracking-wider text-paper/70 mb-2">
+                    Phone Number (WhatsApp)
+                  </label>
+                  <input
+                    id="contact-phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    pattern="[0-9+\s\(\)\-]{7,}"
+                    placeholder="+1 (555) 019-2834"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    className="w-full rounded-xl border border-black/15 bg-black/5 px-4 py-3 text-sm text-black placeholder-paper/30 outline-none transition-colors focus:border-[#ed1238]"
+                  />
                 </div>
 
                 {/* Website URL — required only when non-Shopify services are selected */}
-                {(() => {
-                  const onlyShopify =
-                    selectedServices.length > 0 &&
-                    selectedServices.every((s) => s === "Shopify Development & Redesign");
-                  const needsUrl = selectedServices.length > 0 && !onlyShopify;
-
-                  return (
-                    <div>
-                      <label htmlFor="contact-website" className="block font-mono text-xs font-semibold uppercase tracking-wider text-paper/70 mb-2">
-                        Store / Website URL {needsUrl ? "*" : "(Optional)"}
-                      </label>
-                      <input
-                        id="contact-website"
-                        name="websiteUrl"
-                        required={needsUrl}
-                        type="text"
-                        placeholder="https://yourbrand.com"
-                        value={formData.websiteUrl}
-                        onChange={(e) => setFormData({ ...formData, websiteUrl: e.target.value })}
-                        className="w-full rounded-xl border border-black/15 bg-black/5 px-4 py-3 text-sm text-black placeholder-paper/30 outline-none transition-colors focus:border-[#ed1238]"
-                      />
-                      {needsUrl && (
-                        <p className="mt-1.5 text-[11px] text-[#ed1238]/80 font-mono">
-                          Website URL is required for {selectedServices.filter((s) => s !== "Shopify Development & Redesign").join(", ")}
-                        </p>
-                      )}
-                      {onlyShopify && (
-                        <p className="mt-1.5 text-[11px] text-paper/40 font-mono">
-                          No existing store? No problem — we&apos;ll build it from scratch.
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()}
+                <div>
+                  <label htmlFor="contact-website" className="block font-mono text-xs font-semibold uppercase tracking-wider text-paper/70 mb-2">
+                    Store / Website URL {needsUrl ? "*" : "(Optional)"}
+                  </label>
+                  <input
+                    id="contact-website"
+                    name="websiteUrl"
+                    required={needsUrl}
+                    type="text"
+                    placeholder="https://yourbrand.com"
+                    value={formData.websiteUrl}
+                    onChange={(e) => setFormData({ ...formData, websiteUrl: e.target.value })}
+                    className="w-full rounded-xl border border-black/15 bg-black/5 px-4 py-3 text-sm text-black placeholder-paper/30 outline-none transition-colors focus:border-[#ed1238]"
+                  />
+                  {needsUrl && (
+                    <p className="mt-1.5 text-[11px] text-[#ed1238]/80 font-mono">
+                      Website URL is required for {selectedServices.filter((s) => s !== "Shopify Development & Redesign").join(", ")}
+                    </p>
+                  )}
+                  {onlyShopify && (
+                    <p className="mt-1.5 text-[11px] text-paper/40 font-mono">
+                      No existing store? No problem — we&apos;ll build it from scratch.
+                    </p>
+                  )}
+                </div>
 
                 {/* Challenges & goals */}
                 <div>
@@ -380,18 +327,17 @@ export default function ContactPage() {
                 {/* Submit button */}
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#ed1238] py-4 text-sm font-bold tracking-tight text-white transition-all duration-300 hover:bg-[#ff2046] hover:shadow-[0_0_30px_rgba(237,18,56,0.6)] cursor-pointer disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#ed1238] py-4 text-sm font-bold tracking-tight text-white transition-all duration-300 hover:bg-[#ff2046] hover:shadow-[0_0_30px_rgba(237,18,56,0.6)] cursor-pointer"
                 >
-                  {isSubmitting ? "Submitting Inquiry..." : "Book Free Strategy Call ↗"}
+                  Continue on WhatsApp ↗
                 </button>
 
                 <p className="text-center text-[11px] text-paper/40 leading-relaxed">
-                  By submitting, you agree to our{" "}
+                  Review your details in WhatsApp, then tap Send. See our{" "}
                   <Link href="/privacy-policy" className="underline hover:text-[#ed1238]">
                     Privacy Policy
                   </Link>
-                  . We&apos;ll only use your details to respond to this inquiry.
+                  .
                 </p>
               </form>
           </div>
